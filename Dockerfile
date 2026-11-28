@@ -1,4 +1,5 @@
-FROM ollama/ollama:latest
+ARG OLLAMA_VERSION=latest
+FROM ollama/ollama:${OLLAMA_VERSION}
 
 # 針對 RTX 5060 Ti 16G + RTX 3060 8G 的預設調校（可由 docker-compose / .env 覆蓋）
 ENV OLLAMA_HOST=0.0.0.0:11434 \

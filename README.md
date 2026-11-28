@@ -13,6 +13,16 @@ curl http://localhost:11434/api/tags
 ```
 只建 image：`docker build -t ollama-dualgpu .`
 
+## 自動追蹤最新版 Ollama 並推送 Docker Hub
+[.github/workflows/build.yml](.github/workflows/build.yml) 每 6 小時檢查 `ollama/ollama` 最新正式版，有新版（或手動觸發、push 到 main）就重新建置並推送 `superyc1121/ollama:latest` 與 `superyc1121/ollama:<版本>`。
+
+一次性設定 GitHub Secrets（Docker Hub Access Token 需 Read & Write 權限）：
+```powershell
+gh secret set DOCKERHUB_USERNAME -R YCHsu-Git/Ollama -b "superyc1121"
+gh secret set DOCKERHUB_TOKEN -R YCHsu-Git/Ollama      # 互動貼上 token
+gh workflow run build.yml -R YCHsu-Git/Ollama           # 立即手動跑一次
+```
+
 ## 推送到 Docker Hub（superyc1121/ollama）
 ```powershell
 .\push.ps1                 # 登入 → build → push :latest
