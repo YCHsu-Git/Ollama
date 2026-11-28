@@ -1,0 +1,25 @@
+services:
+  ollama:
+    build: .
+    image: ollama-dualgpu:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    env_file:
+      - .env
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ulimits:
+      memlock: -1
+    shm_size: "2gb"
+
+volumes:
+  ollama_data:
