@@ -32,6 +32,17 @@ image 不再以 `ollama/ollama` 為基底，而是 clone Ollama 原始碼（`.ol
 ./push.sh                           # 登入 → 編譯最新版 → push :latest 與 :<version>
 ./push.sh 0.40.21                   # 指定版本
 ```
+**CUDA 算力架構**：預設只編譯 `86;120`（RTX 3060 = sm_86、RTX 5060 Ti = sm_120），即 `-DCMAKE_CUDA_ARCHITECTURES=86;120`，套用到 CUDA 12 與 13 兩個 backend。upstream 預設會編譯 10 幾種架構，這是縮短編譯時間最有效的一項。
+```bash
+OLLAMA_CUDA_ARCHS="89" ./build.sh   # 換成其他顯卡（例如 RTX 4090 = 89）
+OLLAMA_CUDA_ARCHS="" ./build.sh     # 空字串 = 使用 upstream 完整架構清單
+```
+換顯卡後若沒對應的架構，CUDA backend 會無法使用該張卡，需用正確的值重新 build。
+
+**CPU 指令集最佳化**：預設 Ollama 會編譯多種 CPU 變體（AVX、AVX2、AVX512…）以求相容。只在單一機器上跑時，可用 `OLLAMA_CPU_NATIVE=1 ./build.sh` 改成只編譯一個針對本機 CPU 的版本（`-DGGML_CPU_ALL_VARIANTS=OFF -DGGML_NATIVE=ON`）。注意：
+- 優化對象是「執行 `docker build` 的機器」，image 換到較舊的 CPU 上會 `illegal instruction`；GitHub Actions 不啟用此選項。
+- 主要時間花在 CUDA backend，這個選項只省 CPU 變體的編譯時間，對 GPU 推論速度沒有影響，只影響 CPU / 部分卸載的層。
+
 若只想快速套用調校層（不從原始碼編譯）：`docker build -t superyc1121/ollama:latest .`（預設以 `ollama/ollama:latest` 為基底，可用 `--build-arg BASE_IMAGE=...` 覆蓋）。
 
 ## 直接使用已發佈的 image（不需 build）
