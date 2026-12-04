@@ -23,17 +23,16 @@ gh secret set DOCKERHUB_TOKEN -R YCHsu-Git/Ollama      # 互動貼上 token
 gh workflow run build.yml -R YCHsu-Git/Ollama           # 立即手動跑一次
 ```
 
-## 推送到 Docker Hub（superyc1121/ollama）
-```powershell
-.\push.ps1                 # 登入 → build → push :latest
-.\push.ps1 -Tag v1         # 指定 tag
+## 以 Ollama 原始碼編譯並推送到 Docker Hub（superyc1121/ollama）
+image 不再以 `ollama/ollama` 為基底，而是 clone Ollama 原始碼（`.ollama-src/`）、用 upstream 的 Dockerfile 編譯，再疊上本專案的調校層。
+預設略過 Vulkan、MLX backend（只保留 CPU + CUDA 12/13），可用 `OLLAMA_SKIP_BACKENDS` 調整。完整編譯耗時很長（數十分鐘以上）且需要數十 GB 磁碟。
+```bash
+./build.sh                          # 只在本機編譯最新版 → superyc1121/ollama:latest / :<version>
+./build.sh 0.40.21                  # 指定 Ollama 版本
+./push.sh                           # 登入 → 編譯最新版 → push :latest 與 :<version>
+./push.sh 0.40.21                   # 指定版本
 ```
-或手動：
-```powershell
-docker login
-docker build -t superyc1121/ollama:latest .
-docker push superyc1121/ollama:latest
-```
+若只想快速套用調校層（不從原始碼編譯）：`docker build -t superyc1121/ollama:latest .`（預設以 `ollama/ollama:latest` 為基底，可用 `--build-arg BASE_IMAGE=...` 覆蓋）。
 
 ## 直接使用已發佈的 image（不需 build）
 ```powershell

@@ -19,6 +19,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -41,26 +42,24 @@ jobs:
           VER: ${{ steps.ver.outputs.version }}
           FORCE: ${{ github.event_name != 'schedule' || inputs.force }}
         run: |
-          if ! docker manifest inspect "ollama/ollama:${VER}" >/dev/null 2>&1; then
-            echo "Upstream image ollama/ollama:${VER} not published yet, skipping"
-            echo "build=false" >> "$GITHUB_OUTPUT"
-          elif [ "$FORCE" != "true" ] && docker manifest inspect "${IMAGE}:${VER}" >/dev/null 2>&1; then
+          if [ "$FORCE" != "true" ] && docker manifest inspect "${IMAGE}:${VER}" >/dev/null 2>&1; then
             echo "${IMAGE}:${VER} already exists, skipping"
             echo "build=false" >> "$GITHUB_OUTPUT"
           else
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: docker/setup-buildx-action@v3
+      # 從原始碼編譯 CUDA backend 需要大量磁碟空間
+      - name: Free disk space
         if: steps.check.outputs.build == 'true'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
-      - uses: docker/build-push-action@v6
+      - name: Build from Ollama source
         if: steps.check.outputs.build == 'true'
-        with:
-          context: .
-          pull: true
-          push: true
-          build-args: OLLAMA_VERSION=${{ steps.ver.outputs.version }}
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
+        run: ./build.sh "${{ steps.ver.outputs.version }}" "$IMAGE"
+
+      - name: Push
+        if: steps.check.outputs.build == 'true'
+        run: |
+          docker push "${IMAGE}:${{ steps.ver.outputs.version }}"
+          docker push "${IMAGE}:latest"
